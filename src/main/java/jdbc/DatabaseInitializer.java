@@ -10,12 +10,29 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.stream.Collectors;
 
+/**
+ * Crea el esquema de la base de datos ejecutando el script
+ * {@code veterinaria.sql} de los recursos del classpath.
+ */
 public class DatabaseInitializer {
 
+    /**
+     * Ejecuta el script {@code veterinaria.sql}, que crea las tablas
+     * {@code mascota} y {@code visita}.
+     *
+     * @throws RuntimeException si no se encuentra el script o falla alguna sentencia
+     */
     public static void init(){
         ejecutarScript("veterinaria.sql");
     }
 
+    /**
+     * Lee un script SQL del classpath y ejecuta sus sentencias una a una
+     * (separadas por {@code ;}), ignorando las vacías.
+     *
+     * @param path ruta del script dentro del classpath
+     * @throws RuntimeException si el fichero no existe o hay un error de E/S o SQL
+     */
     private static void ejecutarScript(String path){
         try (InputStream input = DatabaseInitializer.class.getClassLoader().getResourceAsStream(path)){
             if(input == null){

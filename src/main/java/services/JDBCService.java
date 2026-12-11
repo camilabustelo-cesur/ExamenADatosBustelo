@@ -11,12 +11,26 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.util.List;
 
+/**
+ * Lógica de negocio implementada con JDBC: importación de mascotas (H3),
+ * registro transaccional de visitas (H4) y facturación por mascota (H5).
+ */
 public class  JDBCService {
 
+    /** Origen de conexiones, para las operaciones que gestionan su propia transacción. */
     private final DataSource dataSource;
+    /** DAO de mascotas. */
     private final MascotaDAO mascotaDAO;
+    /** DAO de visitas. */
     private final VisitaDAO visitaDAO;
 
+    /**
+     * Crea el servicio.
+     *
+     * @param dataSource origen de las conexiones
+     * @param mascotaDAO DAO de mascotas
+     * @param visitaDAO  DAO de visitas
+     */
     public JDBCService(DataSource dataSource, MascotaDAO mascotaDAO, VisitaDAO visitaDAO) {
         this.dataSource = dataSource;
         this.mascotaDAO = mascotaDAO;
@@ -26,7 +40,10 @@ public class  JDBCService {
     /**
      * Inserta en la BD las mascotas que no existan (mismo nombre y mismo dueño),
      * junto con sus visitas. Las mascotas ya existentes se omiten.
+     * <p>
+     * No es transaccional: cada inserción se confirma por separado.
      *
+     * @param mascotas mascotas a importar, con sus visitas
      * @return número de mascotas insertadas
      */
     public int importarMascotas(List<Mascota> mascotas) {
@@ -50,9 +67,16 @@ public class  JDBCService {
 
     /**
      * Registra una visita para la mascota indicada y actualiza su ultima_visita,
-     * todo dentro de una misma transacción.
+     * todo dentro de una misma transacción. {@code ultima_visita} solo cambia si la
+     * nueva fecha es posterior a la que ya tenía (o no tenía ninguna).
      *
-     * @return la visita registrada, con el id generado por la BD
+     * @param fecha     fecha de la visita
+     * @param motivo    motivo de la visita; puede ser nulo
+     * @param importe   importe cobrado
+     * @param mascotaId id de la mascota
+     * @return la visita registrada, con el id generado por la BD y una mascota con solo el id
+     * @throws IllegalArgumentException si la fecha o el importe son nulos, o la mascota no existe
+     * @throws RuntimeException         si hay un error SQL (se hace rollback)
      */
     public Visita registrarVisita(LocalDate fecha, String motivo, BigDecimal importe, int mascotaId) {
         if (fecha == null) {
@@ -127,7 +151,9 @@ public class  JDBCService {
     /**
      * Imprime por pantalla la suma de los importes de todas las visitas de la mascota indicada.
      *
+     * @param mascotaId id de la mascota
      * @return el total facturado (0 si no tiene visitas o no existe)
+     * @throws RuntimeException si hay un error SQL
      */
     public BigDecimal facturacionPorMascota(int mascotaId) {
         String sql = "SELECT m.nombre, SUM(v.importe) AS total " +

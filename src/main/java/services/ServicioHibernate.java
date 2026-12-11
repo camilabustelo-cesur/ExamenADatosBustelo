@@ -15,11 +15,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+/**
+ * Lógica de negocio implementada con Hibernate: guardar una mascota con sus
+ * visitas (H6), ficha completa (H7), mover una visita (H8) y listar visitas por
+ * importe (H9).
+ * <p>
+ * Cada método abre su propia transacción sobre la sesión actual
+ * ({@code current_session_context_class = thread}) y hace rollback si falla.
+ */
 public class ServicioHibernate {
 
+    /** Fábrica de sesiones de Hibernate. */
     private final SessionFactory sessionFactory;
+    /** Repositorio de mascotas. */
     private final MascotaRepository mascotaRepository;
 
+    /**
+     * Crea el servicio.
+     *
+     * @param sessionFactory fábrica de sesiones de Hibernate
+     */
     public ServicioHibernate(SessionFactory sessionFactory) {
         this.sessionFactory = sessionFactory;
         this.mascotaRepository = new MascotaRepository(sessionFactory);
@@ -27,11 +42,15 @@ public class ServicioHibernate {
 
     /**
      * Guarda una mascota junto con sus visitas en una sola transacción.
-     * - Si ya existe una mascota con el mismo nombre y dueño, la actualiza y le
-     *   añade solo las visitas que no tenga ya (misma fecha y motivo).
-     * - Si no existe, la inserta con todas sus visitas (cascade = CascadeType.ALL).
+     * <ul>
+     *   <li>Si ya existe una mascota con el mismo nombre y dueño, la actualiza y le
+     *       añade solo las visitas que no tenga ya (misma fecha y motivo).</li>
+     *   <li>Si no existe, la inserta con todas sus visitas (cascade = CascadeType.ALL).</li>
+     * </ul>
      * En ambos casos, ultima_visita queda con la fecha de su visita más reciente.
      *
+     * @param mascota datos de la mascota
+     * @param visitas visitas a guardar; {@code null} equivale a lista vacía
      * @return la mascota guardada o actualizada
      */
     public Mascota guardarMascotaConVisitas(Mascota mascota, List<Visita> visitas) {
@@ -94,6 +113,14 @@ public class ServicioHibernate {
         }
     }
 
+    /**
+     * Construye la ficha completa de una mascota: sus datos y la lista de sus
+     * visitas ordenadas por fecha (fecha, motivo e importe).
+     *
+     * @param id id de la mascota
+     * @return la ficha en texto, lista para imprimir
+     * @throws IllegalArgumentException si no existe la mascota
+     */
     public String fichaMascota(int id){
         Session session = sessionFactory.getCurrentSession();
         Transaction tx = session.beginTransaction();
@@ -141,7 +168,11 @@ public class ServicioHibernate {
      * mascota actual y la asigna a la mascota destino, manteniendo su fecha,
      * motivo e importe. Recalcula ultima_visita de ambas mascotas.
      *
+     * @param idVisita         id de la visita a mover
+     * @param idMascotaDestino id de la mascota a la que pasa la visita
      * @return la visita ya asignada a la mascota destino
+     * @throws IllegalArgumentException si no existe la visita o la mascota destino,
+     *                                  o si la visita ya pertenece a esa mascota
      */
     public Visita moverVisita(int idVisita, int idMascotaDestino) {
         Transaction tx = sessionFactory.getCurrentSession().beginTransaction();
@@ -185,6 +216,10 @@ public class ServicioHibernate {
     /**
      * Lista las visitas cuyo importe supera el importe indicado, ordenadas de
      * mayor a menor importe, con su fecha, motivo, importe, mascota y dueño.
+     *
+     * @param importeMinimo importe que deben superar (estrictamente) las visitas
+     * @return el listado en texto, listo para imprimir
+     * @throws IllegalArgumentException si el importe es nulo
      */
     public String visitasConImporteSuperiorA(BigDecimal importeMinimo) {
         if (importeMinimo == null) {

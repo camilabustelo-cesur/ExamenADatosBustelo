@@ -10,19 +10,40 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * DAO JDBC para la tabla {@code visita}.
+ * <p>
+ * Las consultas hacen JOIN con {@code mascota} para devolver cada visita con una
+ * mascota parcial (id, nombre, especie y dueño).
+ */
 public class VisitaDAO implements DAO<Visita> {
 
+    /** SELECT común de visitas unidas a su mascota; se completa con WHERE/ORDER BY. */
     private static final String SELECT_BASE =
             "SELECT v.id, v.fecha, v.motivo, v.importe, v.mascota_id, " +
             "m.nombre, m.especie, m.nombre_dueno " +
             "FROM visita v JOIN mascota m ON v.mascota_id = m.id";
 
+    /** Origen de las conexiones a la base de datos. */
     private final DataSource dataSource;
 
+    /**
+     * Crea el DAO.
+     *
+     * @param dataSource origen de las conexiones
+     */
     public VisitaDAO(DataSource dataSource) {
         this.dataSource = dataSource;
     }
 
+    /**
+     * Convierte la fila actual de un {@link ResultSet} en una {@link Visita}
+     * con su mascota parcial.
+     *
+     * @param rs resultado posicionado en la fila a leer
+     * @return la visita con los datos de la fila
+     * @throws SQLException si falla la lectura de alguna columna
+     */
     private Visita mapear(ResultSet rs) throws SQLException {
         Visita v = new Visita();
         v.setId(rs.getInt("id"));
@@ -40,6 +61,9 @@ public class VisitaDAO implements DAO<Visita> {
         return v;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Optional<Visita> findById(int id) {
         String sql = SELECT_BASE + " WHERE v.id = ?";
@@ -57,6 +81,11 @@ public class VisitaDAO implements DAO<Visita> {
         }
     }
 
+    /**
+     * Devuelve todas las visitas ordenadas por fecha y nombre de mascota.
+     *
+     * @return lista de visitas (vacía si no hay ninguna)
+     */
     @Override
     public List<Visita> findAll() {
         String sql = SELECT_BASE + " ORDER BY v.fecha, m.nombre";
@@ -73,6 +102,12 @@ public class VisitaDAO implements DAO<Visita> {
         return visitas;
     }
 
+    /**
+     * Devuelve las visitas de un día, ordenadas por nombre de mascota.
+     *
+     * @param fecha día de las visitas
+     * @return lista de visitas de ese día (vacía si no hay ninguna)
+     */
     public List<Visita> findByFecha(LocalDate fecha) {
         String sql = SELECT_BASE + " WHERE v.fecha = ? ORDER BY m.nombre";
         List<Visita> visitas = new ArrayList<>();
@@ -90,6 +125,13 @@ public class VisitaDAO implements DAO<Visita> {
         return visitas;
     }
 
+    /**
+     * Inserta la visita y le asigna el id generado.
+     *
+     * @param v visita a insertar; debe tener una mascota con id
+     * @return la misma visita, con su id asignado
+     * @throws IllegalArgumentException si la visita no tiene mascota o la mascota no tiene id
+     */
     @Override
     public Visita save(Visita v) {
         if (v.getMascota() == null || v.getMascota().getId() == null) {
@@ -116,6 +158,13 @@ public class VisitaDAO implements DAO<Visita> {
         }
     }
 
+    /**
+     * Actualiza fecha, motivo, importe y mascota de la visita.
+     *
+     * @param v visita con los datos nuevos; debe tener id y una mascota con id
+     * @throws IllegalArgumentException si la visita no tiene mascota o la mascota no tiene id
+     * @throws RuntimeException         si no se actualiza ningún registro
+     */
     @Override
     public void update(Visita v) {
         if (v.getMascota() == null || v.getMascota().getId() == null) {
@@ -138,6 +187,9 @@ public class VisitaDAO implements DAO<Visita> {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void deleteById(int id) {
         String sql = "DELETE FROM visita WHERE id=?";

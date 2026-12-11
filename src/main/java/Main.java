@@ -14,7 +14,29 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Punto de entrada de la aplicación de gestión de la clínica veterinaria.
+ * <p>
+ * Ejecuta en orden las historias del examen:
+ * <ol>
+ *   <li>H1: lee las mascotas de {@code mascotas.json}.</li>
+ *   <li>H3: las importa en la base de datos con JDBC.</li>
+ *   <li>H4: registra una visita nueva de forma transaccional.</li>
+ *   <li>H5: muestra la facturación total de una mascota.</li>
+ *   <li>H2: genera la agenda de un día en {@code informe.txt}.</li>
+ *   <li>H6: guarda una mascota con sus visitas usando Hibernate.</li>
+ *   <li>H7: muestra la ficha completa de una mascota.</li>
+ *   <li>H8: mueve una visita de una mascota a otra.</li>
+ *   <li>H9: lista las visitas con importe superior a una cantidad.</li>
+ * </ol>
+ */
 public class Main {
+
+    /**
+     * Ejecuta la demostración completa de la aplicación.
+     *
+     * @param args argumentos de línea de comandos (no se usan)
+     */
     public static void main(String[] args) {
 
         var ficherosService = new FicherosService();
