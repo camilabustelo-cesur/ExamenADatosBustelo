@@ -23,8 +23,8 @@
         <property name="hibernate.current_session_context_class">thread</property>
 
         <!-- Entidades -->
-        <mapping class="org.example.models.Mascota"/>
-        <mapping class="org.example.models.Propietario"/>
+        <mapping class="models.Visita"/>
+        <mapping class="models.Mascota"/>
 
     </session-factory>
 </hibernate-configuration>
