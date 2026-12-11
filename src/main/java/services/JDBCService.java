@@ -123,4 +123,35 @@ public class  JDBCService {
             throw new RuntimeException("Error al registrar la visita", e);
         }
     }
+
+    /**
+     * Imprime por pantalla la suma de los importes de todas las visitas de la mascota indicada.
+     *
+     * @return el total facturado (0 si no tiene visitas o no existe)
+     */
+    public BigDecimal facturacionPorMascota(int mascotaId) {
+        String sql = "SELECT m.nombre, SUM(v.importe) AS total " +
+                "FROM mascota m LEFT JOIN visita v ON v.mascota_id = m.id " +
+                "WHERE m.id = ? GROUP BY m.id, m.nombre";
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, mascotaId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    System.out.println("No existe la mascota con id " + mascotaId);
+                    return BigDecimal.ZERO;
+                }
+                BigDecimal total = rs.getBigDecimal("total");
+                if (total == null) { // mascota sin visitas: SUM devuelve NULL
+                    total = BigDecimal.ZERO;
+                }
+                System.out.println("Facturación total de " + rs.getString("nombre")
+                        + " (id " + mascotaId + "): " + total + " €");
+                return total;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Error al calcular la facturación", e);
+        }
+    }
 }

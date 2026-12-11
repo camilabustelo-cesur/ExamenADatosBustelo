@@ -31,6 +31,8 @@ public class Main {
         Visita nueva = jdbcService.registrarVisita(LocalDate.now(), "Revisión", new BigDecimal("30.00"), 1);
         System.out.println("Visita registrada con id " + nueva.getId() + " para la mascota " + nueva.getMascota().getId());
 
+        jdbcService.facturacionPorMascota(2);
+
 
         List<Visita> visitas = new ArrayList<>();
         for (Mascota mascota : mascotas) {
