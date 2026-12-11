@@ -31,4 +31,13 @@ public class Visita {
     private Mascota mascota;
 
 
+    public String toString(){
+        return "Visita{" +
+                "id=" + id +
+                ", fecha='" + fecha + '\'' +
+                ", motivo='" + motivo + '\'' +
+                ", importe=" + importe +
+                ", mascota='" + mascota +
+                '}';
+    }
 }
