@@ -38,7 +38,7 @@ public class Mascota {
     @Column(name = "ultima_visita")
     private LocalDate ultimaVisita;
 
-    @OneToMany(mappedBy = "mascota", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "mascota", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<Visita> visitas = new ArrayList<>();
 
     public void addVisita(Visita visita) {

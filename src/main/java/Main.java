@@ -5,6 +5,7 @@ import jdbc.MascotaDAO;
 import jdbc.VisitaDAO;
 import services.FicherosService;
 import services.JDBCService;
+import services.ServicioHibernate;
 
 import javax.sql.DataSource;
 
@@ -45,6 +46,30 @@ public class Main {
         LocalDate fecha = LocalDate.of(2026, 5, 18);
         ficherosService.generarAgenda("informe.txt", visitas, LocalDate.of(2026, 5, 18));
         System.out.println("Agenda generada para " + fecha + " en informe.txt");
+
+        // Hibernate: guardar una mascota nueva con sus visitas en una sola operación
+        var servicioHibernate = new ServicioHibernate(SessionFactoryProvider.getSessionFactory());
+
+        Mascota toby = new Mascota();
+        toby.setNombre("Silvestre");
+        toby.setEspecie("Gatito");
+        toby.setFechaNacimiento(LocalDate.of(2023, 1, 10));
+        toby.setNombreDueno("Camila Bustelo");
+        toby.setTelefonoDueno("600111222");
+
+        Visita v1 = new Visita();
+        v1.setFecha(LocalDate.of(2026, 3, 1));
+        v1.setMotivo("Primera revisión");
+        v1.setImporte(new BigDecimal("25.00"));
+
+        Visita v2 = new Visita();
+        v2.setFecha(LocalDate.of(2026, 6, 15));
+        v2.setMotivo("Vacunación");
+        v2.setImporte(new BigDecimal("40.00"));
+
+        Mascota guardada = servicioHibernate.guardarMascotaConVisitas(toby, List.of(v1, v2));
+        System.out.println("Mascota guardada con id " + guardada.getId()
+                + " y " + guardada.getVisitas().size() + " visitas");
 
 
     }
