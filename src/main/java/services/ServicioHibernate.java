@@ -6,6 +6,7 @@ import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
 import repositories.MascotaRepository;
+import repositories.VisitaRepository;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -125,6 +126,52 @@ public class ServicioHibernate {
 
             tx.commit();
             return sb.toString();
+
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Corrige una visita registrada con la mascota equivocada: la quita de su
+     * mascota actual y la asigna a la mascota destino, manteniendo su fecha,
+     * motivo e importe. Recalcula ultima_visita de ambas mascotas.
+     *
+     * @return la visita ya asignada a la mascota destino
+     */
+    public Visita moverVisita(int idVisita, int idMascotaDestino) {
+        Transaction tx = sessionFactory.getCurrentSession().beginTransaction();
+        try {
+            Visita visita = new VisitaRepository(sessionFactory).findById(idVisita)
+                    .orElseThrow(() -> new IllegalArgumentException("No existe visita con id " + idVisita));
+            Mascota destino = mascotaRepository.findById(idMascotaDestino)
+                    .orElseThrow(() -> new IllegalArgumentException("No existe mascota con id " + idMascotaDestino));
+            Mascota origen = visita.getMascota();
+
+            if (origen.getId().equals(destino.getId())) {
+                throw new IllegalArgumentException("La visita ya pertenece a la mascota " + idMascotaDestino);
+            }
+
+            origen.removeVisita(visita);  // la quita de la mascota anterior (no la borra: no hay orphanRemoval)
+            destino.addVisita(visita);    // visita.setMascota(destino) -> UPDATE visita SET mascota_id
+
+            // Recalcular ultima_visita de ambas mascotas según sus visitas actuales
+            origen.setUltimaVisita(origen.getVisitas().stream()
+                    .map(Visita::getFecha)
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(null));
+            destino.setUltimaVisita(destino.getVisitas().stream()
+                    .map(Visita::getFecha)
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(null));
+
+            tx.commit();
+            return visita;
 
         } catch (RuntimeException e) {
             if (tx.isActive()) {

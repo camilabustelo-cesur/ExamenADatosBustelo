@@ -73,6 +73,9 @@ public class Main {
 
         System.out.println(servicioHibernate.fichaMascota(guardada.getId()));
 
+        System.out.println(servicioHibernate.fichaMascota(2));
+        servicioHibernate.moverVisita(7, 2);
+        System.out.println(servicioHibernate.fichaMascota(2));
 
     }
 }
