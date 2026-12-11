@@ -27,6 +27,15 @@ public class MascotaRepository implements Repository <Mascota, Integer>{
                 .getResultList();
     }
 
+    public Optional<Mascota> findByNombreAndDueno(String nombre, String nombreDueno) {
+        return sessionFactory.getCurrentSession()
+                .createQuery("FROM Mascota m WHERE m.nombre = :nombre AND m.nombreDueno = :dueno ORDER BY m.id", Mascota.class)
+                .setParameter("nombre", nombre)
+                .setParameter("dueno", nombreDueno)
+                .setMaxResults(1) // si ya hay duplicados, se usa la más antigua
+                .uniqueResultOptional();
+    }
+
     @Override
     public Mascota save(Mascota m) {
         Session session = sessionFactory.getCurrentSession();

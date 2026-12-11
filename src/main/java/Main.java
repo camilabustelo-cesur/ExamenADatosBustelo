@@ -71,6 +71,8 @@ public class Main {
         System.out.println("Mascota guardada con id " + guardada.getId()
                 + " y " + guardada.getVisitas().size() + " visitas");
 
+        System.out.println(servicioHibernate.fichaMascota(guardada.getId()));
+
 
     }
 }
