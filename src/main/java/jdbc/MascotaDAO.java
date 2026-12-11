@@ -62,10 +62,24 @@ public class MascotaDAO implements DAO<Mascota> {
         return mascotas;
     }
 
+    public boolean existe(String nombre, String nombreDueno) {
+        String sql = "SELECT 1 FROM mascota WHERE nombre = ? AND nombre_dueno = ? LIMIT 1";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nombre);
+            ps.setString(2, nombreDueno);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Override
     public Mascota save(Mascota m) {
-        String sql = "INSERT INTO mascota (nombre,especie,fecha_nacimiento,nombre_dueno,telefono_dueno) " +
-                "VALUES (?,?,?,?,?)";
+        String sql = "INSERT INTO mascota (nombre,especie,fecha_nacimiento,nombre_dueno,telefono_dueno,ultima_visita) " +
+                "VALUES (?,?,?,?,?,?)";
 
         try (Connection conn = dataSource.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)
@@ -75,6 +89,7 @@ public class MascotaDAO implements DAO<Mascota> {
             ps.setObject(3,m.getFechaNacimiento());
             ps.setString(4,m.getNombreDueno());
             ps.setString(5,m.getTelefonoDueno());
+            ps.setObject(6,m.getUltimaVisita());
             ps.executeUpdate();
 
             try (ResultSet rs = ps.getGeneratedKeys()){

@@ -1,6 +1,12 @@
 import models.Mascota;
 import models.Visita;
+import jdbc.DataSourceFactory;
+import jdbc.MascotaDAO;
+import jdbc.VisitaDAO;
 import services.FicherosService;
+import services.ImportacionService;
+
+import javax.sql.DataSource;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -16,6 +22,11 @@ public class Main {
             System.out.println(mascota);
         }
 
+        DataSource ds = DataSourceFactory.getDataSource();
+        var importacion = new ImportacionService(new MascotaDAO(ds), new VisitaDAO(ds));
+        int insertadas = importacion.importarMascotas(mascotas);
+        System.out.println("Mascotas insertadas: " + insertadas);
+
 
         List<Visita> visitas = new ArrayList<>();
         for (Mascota mascota : mascotas) {
@@ -28,5 +39,7 @@ public class Main {
         LocalDate fecha = LocalDate.of(2026, 5, 18);
         ficherosService.generarAgenda("informe.txt", visitas, LocalDate.of(2026, 5, 18));
         System.out.println("Agenda generada para " + fecha + " en informe.txt");
+
+
     }
 }
