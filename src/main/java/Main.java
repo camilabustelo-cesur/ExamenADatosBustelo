@@ -4,10 +4,11 @@ import jdbc.DataSourceFactory;
 import jdbc.MascotaDAO;
 import jdbc.VisitaDAO;
 import services.FicherosService;
-import services.ImportacionService;
+import services.JDBCService;
 
 import javax.sql.DataSource;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,9 +24,12 @@ public class Main {
         }
 
         DataSource ds = DataSourceFactory.getDataSource();
-        var importacion = new ImportacionService(new MascotaDAO(ds), new VisitaDAO(ds));
-        int insertadas = importacion.importarMascotas(mascotas);
+        var jdbcService = new JDBCService(ds, new MascotaDAO(ds), new VisitaDAO(ds));
+        int insertadas = jdbcService.importarMascotas(mascotas);
         System.out.println("Mascotas insertadas: " + insertadas);
+
+        Visita nueva = jdbcService.registrarVisita(LocalDate.now(), "Revisión", new BigDecimal("30.00"), 1);
+        System.out.println("Visita registrada con id " + nueva.getId() + " para la mascota " + nueva.getMascota().getId());
 
 
         List<Visita> visitas = new ArrayList<>();
