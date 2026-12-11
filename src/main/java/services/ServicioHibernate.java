@@ -8,6 +8,7 @@ import org.hibernate.Transaction;
 import repositories.MascotaRepository;
 import repositories.VisitaRepository;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -172,6 +173,52 @@ public class ServicioHibernate {
 
             tx.commit();
             return visita;
+
+        } catch (RuntimeException e) {
+            if (tx.isActive()) {
+                tx.rollback();
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Lista las visitas cuyo importe supera el importe indicado, ordenadas de
+     * mayor a menor importe, con su fecha, motivo, importe, mascota y dueño.
+     */
+    public String visitasConImporteSuperiorA(BigDecimal importeMinimo) {
+        if (importeMinimo == null) {
+            throw new IllegalArgumentException("El importe no puede ser nulo");
+        }
+
+        Session session = sessionFactory.getCurrentSession();
+        Transaction tx = session.beginTransaction();
+        try {
+            // JOIN FETCH: carga la mascota (LAZY) en la misma consulta
+            List<Visita> visitas = session.createQuery(
+                            "FROM Visita v JOIN FETCH v.mascota m " +
+                                    "WHERE v.importe > :importe " +
+                                    "ORDER BY v.importe DESC", Visita.class)
+                    .setParameter("importe", importeMinimo)
+                    .getResultList();
+
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== VISITAS CON IMPORTE SUPERIOR A ").append(importeMinimo).append(" € ===\n");
+            if (visitas.isEmpty()) {
+                sb.append("No hay visitas que superen ese importe\n");
+            } else {
+                for (Visita v : visitas) {
+                    sb.append(v.getFecha())
+                            .append(" | ").append(v.getMotivo())
+                            .append(" | ").append(v.getImporte()).append(" €")
+                            .append(" | Mascota: ").append(v.getMascota().getNombre())
+                            .append(" | Dueño: ").append(v.getMascota().getNombreDueno())
+                            .append('\n');
+                }
+            }
+
+            tx.commit();
+            return sb.toString();
 
         } catch (RuntimeException e) {
             if (tx.isActive()) {

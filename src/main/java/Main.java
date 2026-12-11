@@ -29,7 +29,7 @@ public class Main {
         int insertadas = jdbcService.importarMascotas(mascotas);
         System.out.println("Mascotas insertadas: " + insertadas);
 
-        Visita nueva = jdbcService.registrarVisita(LocalDate.now(), "Revisión", new BigDecimal("30.00"), 1);
+        Visita nueva = jdbcService.registrarVisita(LocalDate.now(), "Revisión", new BigDecimal("30.00"), 8);
         System.out.println("Visita registrada con id " + nueva.getId() + " para la mascota " + nueva.getMascota().getId());
 
         jdbcService.facturacionPorMascota(2);
@@ -74,8 +74,10 @@ public class Main {
         System.out.println(servicioHibernate.fichaMascota(guardada.getId()));
 
         System.out.println(servicioHibernate.fichaMascota(2));
-        servicioHibernate.moverVisita(7, 2);
+        servicioHibernate.moverVisita(25, 2);
         System.out.println(servicioHibernate.fichaMascota(2));
+
+        System.out.println(servicioHibernate.visitasConImporteSuperiorA(new BigDecimal("30")));
 
     }
 }
