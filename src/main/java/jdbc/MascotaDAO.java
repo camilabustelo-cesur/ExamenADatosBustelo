@@ -1,0 +1,132 @@
+package jdbc;
+
+import models.Mascota;
+
+import javax.sql.DataSource;
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.time.LocalDate;
+
+public class MascotaDAO implements DAO<Mascota> {
+
+    private final DataSource dataSource;
+
+    public MascotaDAO(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    private Mascota mapear(ResultSet rs) throws SQLException {
+        Mascota m = new Mascota();
+        m.setId(rs.getInt("id"));
+        m.setNombre(rs.getString("nombre"));
+        m.setEspecie(rs.getString("especie"));
+        m.setFechaNacimiento(rs.getObject("fecha_nacimiento", LocalDate.class));
+        m.setNombreDueno(rs.getString("nombre_dueno"));
+        m.setTelefonoDueno(rs.getString("telefono_dueno"));
+        m.setUltimaVisita(rs.getObject("ultima_visita", LocalDate.class));
+        return m;
+    }
+
+    @Override
+    public Optional <Mascota> findById(int id) {
+        String sql = "SELECT * FROM mascota WHERE id = ?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement pst = conn.prepareStatement(sql)){
+            pst.setInt(1,id);
+            try (ResultSet rs = pst.executeQuery()){
+                if (rs.next()){
+                    return Optional.of(mapear(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public List<Mascota> findAll() {
+        String sql = "SELECT * FROM mascota order by nombre";
+        List<Mascota> mascotas = new ArrayList<>();
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()){
+            while (rs.next()) {
+                mascotas.add(mapear(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return mascotas;
+    }
+
+    @Override
+    public Mascota save(Mascota m) {
+        String sql = "INSERT INTO mascota (nombre,especie,fecha_nacimiento,nombre_dueno,telefono_dueno) " +
+                "VALUES (?,?,?,?,?)";
+
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)
+        ){
+            ps.setString(1,m.getNombre());
+            ps.setString(2,m.getEspecie());
+            ps.setObject(3,m.getFechaNacimiento());
+            ps.setString(4,m.getNombreDueno());
+            ps.setString(5,m.getTelefonoDueno());
+            ps.executeUpdate();
+
+            try (ResultSet rs = ps.getGeneratedKeys()){
+                if(rs.next()){
+                    m.setId(rs.getInt(1));
+                }
+            }
+            return m;
+        }  catch (SQLException e) {
+
+            throw new RuntimeException(e);
+
+        }
+    }
+
+
+    @Override
+    public void update(Mascota m) {
+        String sql = "UPDATE mascota SET nombre=?, especie=?, fecha_nacimiento=?, nombre_dueno=?, telefono_dueno=? WHERE id=?";
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)
+        ) {
+            ps.setString(1,m.getNombre());
+            ps.setString(2,m.getEspecie());
+            ps.setObject(3,m.getFechaNacimiento());
+            ps.setString(4,m.getNombreDueno());
+            ps.setString(5,m.getTelefonoDueno());
+            ps.setInt(1,m.getId());
+
+            if (ps.executeUpdate() == 0){
+                throw new RuntimeException("No se pudo actualizar el registro "+m.getId());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+
+
+
+    @Override
+    public void deleteById(int id) {
+        String sql = "DELETE FROM mascota WHERE id=?";
+        try(Connection conn = dataSource.getConnection();
+            PreparedStatement ps = conn.prepareStatement(sql)){
+
+            ps.setInt(1,id);
+            if (ps.executeUpdate() == 0){
+                throw new RuntimeException("No se pudo eliminar el registro "+id);
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
